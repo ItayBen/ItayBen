@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The BTF Challenge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Outfit:wght@700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* CORE SETUP */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            background-color: #0f172a;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* BACKGROUND GRAPHICS */
+        .bg-orb-1 {
+            position: absolute;
+            top: -20%;
+            left: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.15) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .bg-orb-2 {
+            position: absolute;
+            bottom: -20%;
+            right: -10%;
+            width: 60vw;
+            height: 60vw;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, rgba(0,0,0,0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* GAME CARD */
+        .game-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px 60px;
+            border-radius: 32px;
+            width: 90%;
+            max-width: 900px;
+            text-align: center;
+            transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            min-height: 600px; /* Ensure consistent height */
+            justify-content: center;
+        }
+
+        /* HEADER */
+        .game-header { 
+            margin-bottom: 30px; 
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* SWAP LAYOUT UTILITY (For Question 4) */
+        .game-header.is-swapped .game-title { order: 3; margin-bottom: 0; margin-top: 24px; }
+        .game-header.is-swapped .game-question { order: 2; }
+        .game-header.is-swapped .counter-pill { order: 1; }
+        
+        .counter-pill {
+            background: rgba(255,255,255,0.1);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+            color: #94a3b8;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .icon-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 80px;
+            height: 80px;
+            border-radius: 24px;
+            font-size: 32px;
+            margin-bottom: 24px;
+        }
+
+        .game-title { 
+            font-family: 'Outfit', sans-serif;
+            font-size: 32px; 
+            font-weight: 800; 
+            margin-bottom: 20px;
+            letter-spacing: -0.5px;
+            color: #e2e8f0;
+            line-height: 1.2;
+        }
+        
+        .game-question { 
+            font-size: 20px; 
+            color: #fff; 
+            line-height: 1.6;
+            font-weight: 400;
+            max-width: 800px;
+            opacity: 0.9;
+        }
+        
+        /* BUTTONS */
+        .button-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .game-btn {
+            padding: 30px;
+            border-radius: 24px;
+            border: 2px solid transparent;
+            background: rgba(255,255,255,0.03);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            outline: none;
+        }
+
+        .game-btn:hover:not(:disabled) {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.08);
+        }
+
+        .game-btn .label { font-size: 32px; font-weight: 700; font-family: 'Outfit', sans-serif; }
+        .game-btn .sublabel { font-size: 12px; text-transform: uppercase; letter-spacing: 2px; opacity: 0.7; }
+
+        /* IDLE STATES */
+        .btn-btf { border-color: rgba(16, 185, 129, 0.3); }
+        .btn-btf .label { color: #34d399; }
+        
+        .btn-not-btf { border-color: rgba(244, 63, 94, 0.3); }
+        .btn-not-btf .label { color: #fb7185; }
+
+        /* WIN STATES */
+        .game-btn.correct {
+            background: #10b981;
+            border-color: #34d399;
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.4);
+        }
+        .game-btn.correct .label, .game-btn.correct .sublabel { color: white; }
+
+        /* LOSE STATES */
+        .game-btn.wrong {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: #f43f5e;
+        }
+        .game-btn.wrong .label { color: #f43f5e; }
+        .game-btn.wrong .sublabel { color: #fda4af; }
+
+        /* FEEDBACK */
+        .feedback-area { height: 60px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; margin-bottom: 10px;}
+        .feedback-win { color: #34d399; display: flex; gap: 12px; align-items: center; animation: fadeInUp 0.5s ease; }
+        .feedback-lose { color: #fb7185; display: flex; gap: 12px; align-items: center; animation: fadeInUp 0.5s ease; }
+
+        /* ACTION BUTTON (Next/Reset) */
+        .action-btn {
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #cbd5e1;
+            padding: 12px 32px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.3s ease;
+            pointer-events: none;
+            margin: 0 auto;
+        }
+        .action-btn:hover { border-color: white; color: white; background: rgba(255,255,255,0.05); }
+        .action-btn.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+        .action-btn.next { background: #4f46e5; border-color: #4f46e5; color: white; }
+        .action-btn.next:hover { background: #4338ca; }
+        .action-btn.finish { background: #10b981; border-color: #10b981; color: white; font-weight: 600; }
+        .action-btn.finish:hover { background: #059669; }
+
+        /* ANIMATIONS & CANVAS */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-10px) rotate(-2deg); }
+            40% { transform: translateX(10px) rotate(2deg); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .shake-anim { animation: shake 0.5s ease-in-out; }
+
+        #confetti-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-orb-1"></div>
+    <div class="bg-orb-2"></div>
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- This container will be dynamically updated by JS -->
+    <div class="game-card" id="game-card">
+        <!-- Initial content injected by script -->
+    </div>
+
+    <script>
+        // --- DATA ---
+        const questions = [
+            {
+                id: 1,
+                text: "New feature coming up to production for the first time.",
+                correct: 'BTF'
+            },
+            {
+                id: 2,
+                text: "The business team made a last-minute configuration change for an upcoming event, increasing the amount of 'Tokens' from 20 to 30. While this is generally supported, they are insisting on an additional verification before live.",
+                correct: 'Not BTF'
+            },
+            {
+                id: 3,
+                text: "New Campaign about to go live with same playground and generic pop ups. The only differences are Dates and Art.",
+                correct: 'Not BTF'
+            },
+            {
+                id: 4,
+                // Custom Title Override for this specific question
+                title: "Should you proceed with the BTF testing before clarifying the precise goal of each change?",
+                text: "The business team urgently requires critical changes: modifying an existing OER, launching a new promotion, and taking down an active TLO (Time-Limited Order) all to be done directly in production. Due to the tight timeline, they provide minimal explanation for the moves but explicitly demand that you execute an immediate BTF on everything.",
+                correct: 'Not BTF',
+                swapLayout: true // New flag to swap title and text position
+            },
+            {
+                id: 5,
+                text: "New TLO configuration is now live",
+                correct: 'Not BTF' 
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let gameState = 'idle';
+
+        // --- AUDIO SYNTHESIS ---
+        const playSound = (type) => {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+
+            if (type === 'win') {
+                osc.type = 'sine'; osc.frequency.setValueAtTime(440, ctx.currentTime); osc.frequency.exponentialRampToValueAtTime(880, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc.start(); osc.stop(ctx.currentTime + 0.5);
+                const osc2 = ctx.createOscillator(); const gain2 = ctx.createGain(); osc2.connect(gain2); gain2.connect(ctx.destination);
+                osc2.type = 'triangle'; osc2.frequency.setValueAtTime(554.37, ctx.currentTime); osc2.frequency.exponentialRampToValueAtTime(1108.73, ctx.currentTime + 0.1);
+                gain2.gain.setValueAtTime(0.2, ctx.currentTime); gain2.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                osc2.start(); osc2.stop(ctx.currentTime + 0.5);
+            } else if (type === 'lose') {
+                osc.type = 'triangle'; osc.frequency.setValueAtTime(150, ctx.currentTime); osc.frequency.linearRampToValueAtTime(50, ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime); gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+                osc.start(); osc.stop(ctx.currentTime + 0.3);
+            }
+        };
+
+        // --- CONFETTI ---
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animationId;
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas); resizeCanvas();
+        function createConfetti() {
+            particles = [];
+            const colors = ['#FCD34D', '#F87171', '#60A5FA', '#34D399', '#A78BFA'];
+            for (let i = 0; i < 150; i++) {
+                particles.push({x: window.innerWidth/2, y: window.innerHeight/2, vx: (Math.random()-0.5)*30, vy: (Math.random()-0.5)*30-10, life: Math.random()*100+60, color: colors[Math.floor(Math.random()*colors.length)], size: Math.random()*8+4, gravity: 0.25});
+            }
+        }
+        function renderConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            let activeParticles = 0;
+            particles.forEach(p => {
+                if (p.life > 0) { p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.life--; ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill(); activeParticles++; }
+            });
+            if (activeParticles > 0) animationId = requestAnimationFrame(renderConfetti);
+        }
+
+        // --- RENDERERS ---
+
+        // Resets the card structure for a new question
+        function renderGameHTML() {
+            const card = document.getElementById('game-card');
+            card.innerHTML = `
+                <div class="game-header">
+                    <div class="counter-pill" id="question-counter">Scenario 1 of ${questions.length}</div>
+                    <h1 class="game-title" id="game-title-element">What would you do?</h1>
+                    <p class="game-question" id="question-text">Loading...</p>
+                </div>
+
+                <div class="button-grid">
+                    <button class="game-btn btn-btf" id="btn-btf" onclick="handleGuess('BTF')">
+                        <span class="label">BTF</span>
+                        <span class="sublabel">Execute</span>
+                    </button>
+                    
+                    <button class="game-btn btn-not-btf" id="btn-not-btf" onclick="handleGuess('Not BTF')">
+                        <span class="label">Not BTF</span>
+                        <span class="sublabel">Hold / Verify</span>
+                    </button>
+                </div>
+
+                <div class="feedback-area" id="feedback-area">
+                    <span style="opacity:0.5; font-size:16px;"><i class="fa-solid fa-circle-dot fa-beat" style="color:#6366f1; margin-right:8px;"></i> Waiting for decision...</span>
+                </div>
+
+                <button class="action-btn" id="action-btn" onclick="handleNextAction()">
+                    Next Scenario <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            `;
+        }
+
+        // --- GAME LOGIC ---
+
+        function restartGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            renderGameHTML(); // Restore the question UI structure
+            loadQuestion(0);
+        }
+
+        function loadQuestion(index) {
+            const q = questions[index];
+            
+            // Safety check: Ensure HTML exists
+            if(!document.getElementById('question-counter')) renderGameHTML();
+
+            document.getElementById('question-counter').innerText = `Scenario ${index + 1} of ${questions.length}`;
+            
+            // Handle Layout Swap (for Question 4)
+            const header = document.querySelector('.game-header');
+            if (q.swapLayout) {
+                header.classList.add('is-swapped');
+            } else {
+                header.classList.remove('is-swapped');
+            }
+
+            // Dynamic Title Logic
+            const titleElement = document.getElementById('game-title-element');
+            if (q.title) {
+                titleElement.innerText = q.title;
+                titleElement.style.fontSize = "28px";
+            } else {
+                titleElement.innerText = "What would you do?";
+                titleElement.style.fontSize = "32px";
+            }
+
+            document.getElementById('question-text').innerText = q.text;
+            
+            // Reset UI State
+            gameState = 'idle';
+            const card = document.getElementById('game-card');
+            const btnBtf = document.getElementById('btn-btf');
+            const btnNotBtf = document.getElementById('btn-not-btf');
+            const feedback = document.getElementById('feedback-area');
+            const actionBtn = document.getElementById('action-btn');
+
+            card.style.transform = "scale(1)";
+            card.style.borderColor = "rgba(255, 255, 255, 0.1)";
+            card.style.boxShadow = "0 25px 50px -12px rgba(0, 0, 0, 0.5)";
+            
+            // Clean Styles - Thorough wipe of previous correct/wrong styling
+            btnBtf.removeAttribute('style');
+            btnNotBtf.removeAttribute('style');
+            if(btnBtf.querySelector('.label')) btnBtf.querySelector('.label').removeAttribute('style');
+            if(btnBtf.querySelector('.sublabel')) btnBtf.querySelector('.sublabel').removeAttribute('style');
+            if(btnNotBtf.querySelector('.label')) btnNotBtf.querySelector('.label').removeAttribute('style');
+            if(btnNotBtf.querySelector('.sublabel')) btnNotBtf.querySelector('.sublabel').removeAttribute('style');
+
+            btnBtf.className = "game-btn btn-btf"; 
+            btnNotBtf.className = "game-btn btn-not-btf"; 
+            
+            feedback.innerHTML = `<span style="opacity:0.5; font-size:16px;"><i class="fa-solid fa-circle-dot fa-beat" style="color:#6366f1; margin-right:8px;"></i> Waiting for decision...</span>`;
+            
+            actionBtn.classList.remove('visible');
+            // Reset action button classes completely to prevent stuck styles
+            actionBtn.className = "action-btn"; 
+            actionBtn.innerHTML = `Next Scenario <i class="fa-solid fa-arrow-right"></i>`;
+
+            // Clear confetti
+            particles = []; ctx.clearRect(0, 0, canvas.width, canvas.height); cancelAnimationFrame(animationId);
+        }
+
+        function handleGuess(guess) {
+            if (gameState !== 'idle') return;
+            
+            const currentQ = questions[currentQuestionIndex];
+            const card = document.getElementById('game-card');
+            const feedback = document.getElementById('feedback-area');
+            const btnBtf = document.getElementById('btn-btf');
+            const btnNotBtf = document.getElementById('btn-not-btf');
+            const actionBtn = document.getElementById('action-btn');
+
+            if (guess === currentQ.correct) {
+                gameState = 'won';
+                score++; // Increment Score Logic
+                playSound('win');
+                createConfetti(); renderConfetti();
+                
+                card.style.transform = "scale(1.02)";
+                card.style.borderColor = "rgba(16, 185, 129, 0.5)";
+                card.style.boxShadow = "0 0 60px rgba(16, 185, 129, 0.3)";
+                
+                if(guess === 'BTF') {
+                    btnBtf.classList.add('correct');
+                    btnNotBtf.style.opacity = '0.3';
+                } else {
+                    btnNotBtf.classList.add('correct'); 
+                    // Override colors for Not BTF when it's the correct answer
+                    btnNotBtf.style.borderColor = "#34d399";
+                    btnNotBtf.style.background = "#10b981";
+                    btnNotBtf.querySelector('.label').style.color = "white";
+                    btnNotBtf.querySelector('.sublabel').style.color = "white";
+                    btnBtf.style.opacity = '0.3';
+                }
+                
+                feedback.innerHTML = `<div class="feedback-win"><i class="fa-solid fa-trophy"></i> Correct! That's the right call.</div>`;
+            } else {
+                gameState = 'lost';
+                playSound('lose');
+                card.classList.add('shake-anim');
+                setTimeout(() => card.classList.remove('shake-anim'), 500);
+                
+                if(guess === 'BTF') {
+                    btnBtf.classList.add('wrong');
+                    btnNotBtf.style.opacity = '0.3';
+                } else {
+                    btnNotBtf.classList.add('wrong');
+                    btnBtf.style.opacity = '0.3';
+                }
+                
+                feedback.innerHTML = `<div class="feedback-lose"><i class="fa-solid fa-circle-exclamation"></i> Incorrect.</div>`;
+            }
+            
+            // Button Logic: Next vs Finish
+            actionBtn.classList.add('visible');
+            if (currentQuestionIndex < questions.length - 1) {
+                actionBtn.innerHTML = `Next Scenario <i class="fa-solid fa-arrow-right"></i>`;
+                actionBtn.classList.add('next');
+            } else {
+                // Last Question - Prepare to show results
+                actionBtn.innerHTML = `Finish Simulation <i class="fa-solid fa-flag-checkered"></i>`;
+                actionBtn.classList.add('finish'); // Added specific finish class for styling
+            }
+        }
+
+        function handleNextAction() {
+            if (currentQuestionIndex < questions.length - 1) {
+                currentQuestionIndex++;
+                loadQuestion(currentQuestionIndex);
+            } else {
+                // If all questions done, show results
+                showResults();
+            }
+        }
+
+        function showResults() {
+            const card = document.getElementById('game-card');
+            // Passed threshold: 4 or more correct answers out of 5
+            const passed = score >= 4; 
+            
+            // Reset card visual state
+            card.style.transform = "scale(1)";
+            card.style.borderColor = "rgba(255, 255, 255, 0.1)";
+            card.style.boxShadow = "0 25px 50px -12px rgba(0, 0, 0, 0.5)";
+            
+            let content = '';
+            
+            if (passed) {
+                playSound('win');
+                createConfetti(); renderConfetti();
+                content = `
+                    <div class="game-header" style="animation: fadeInUp 0.5s ease;">
+                        <div class="icon-pill" style="background: rgba(16, 185, 129, 0.2); color: #34d399;">
+                            <i class="fa-solid fa-medal"></i>
+                        </div>
+                        <h1 class="game-title" style="color: #34d399;">Good job!</h1>
+                        <p class="game-question" style="font-size: 24px; max-width: 600px;">
+                            You scored <strong>${score}/${questions.length}</strong>.<br>
+                            You're now prepared for production.
+                        </p>
+                    </div>
+                    <button class="action-btn visible finish" onclick="restartGame()">
+                        Restart Simulation
+                    </button>
+                `;
+            } else {
+                content = `
+                    <div class="game-header" style="animation: fadeInUp 0.5s ease;">
+                        <div class="icon-pill" style="background: rgba(244, 63, 94, 0.2); color: #fb7185;">
+                            <i class="fa-solid fa-book-open"></i>
+                        </div>
+                        <h1 class="game-title" style="color: #fb7185;">Nice try</h1>
+                        <p class="game-question" style="font-size: 24px; max-width: 600px;">
+                            You scored <strong>${score}/${questions.length}</strong>.<br>
+                            Let's go over the presentation again to sharpen those skills.
+                        </p>
+                    </div>
+                    <button class="action-btn visible" onclick="restartGame()">
+                        <i class="fa-solid fa-rotate-left"></i> Restart Simulation
+                    </button>
+                `;
+            }
+            
+            card.innerHTML = content;
+        }
+
+        // Init Logic
+        restartGame();
+    </script>
+</body>
+</html>
